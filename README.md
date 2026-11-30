@@ -1,26 +1,46 @@
-# {{ cookiecutter.project_name }}
+# OSPO Skills
 
-{{ cookiecutter.project_description }}
+Agent skills that let an AI coding agent carry out CMS Open Source Program Office workflows, like repodives and outbound reviews, from start to finish.
 
 ## About the Project
 
-**{project statement}**
+A skill is a folder with a `SKILL.md` file that tells an AI agent how to do one job, plus whatever scripts and reference docs it needs. Skills use the open [Agent Skills](https://agentskills.io) format, so the same folder works in Claude Code, GitHub Copilot, OpenAI Codex, Gemini CLI, Cursor and other compatible agents.
 
-<!---
-### Project Vision
-**{project vision}** -->
+| Skill | What it does |
+|---|---|
+| [repodive](skills/repodive) | Deep dive into a repo. Covers code size and complexity, commit history and bus factor, PR, issue and release health, hygiene against the maturity tiers, secret and sensitive-data scans, AI usage and cost estimates. Ends in a Repodive Report. Built on [repodive-tools](https://github.com/DSACMS/repodive-tools). |
+| [outbound](skills/outbound) | Takes a repo through the tier-specific [outbound review checklist](https://github.com/DSACMS/repo-scaffolder). Runs the readiness checks, fixes gaps on a branch, fills in the checklist and writes a go-live runbook. |
 
-<!--
-### Project Mission
-**{project mission}** -->
+Agents never make the calls that belong to people. Sign-offs, approvals and making a repo public stay with the team.
 
-<!--
-### Agency Mission
-TODO: Good to include since this is an agency-led project -->
+## Using the Skills
 
-<!--
-### Team Mission
-TODO: Good to include since this is an agency-led project -->
+These skills run tools like git, gitleaks and scc. That means they need an agent that can use a terminal, such as Claude Code, Copilot agent mode, Codex CLI or Gemini CLI. A plain chat window can read a skill but can't do the work.
+
+**1. Install the tools.** You need git and Python 3.9 or newer. The skills also use:
+
+- **repodive:** `scc` and `gitleaks`, plus `gh` (optional)
+- **outbound:** `gitleaks`, plus `bulk_extractor` for tiers 2–4 and `scorecard` for tier 4
+
+```bash
+brew install scc gitleaks gh
+```
+
+**2. Put the skills where your agent looks for them.**
+
+```bash
+git clone https://github.com/DSACMS/ospo-skills.git
+
+# Claude Code
+mkdir -p ~/.claude/skills && cp -r ospo-skills/skills/* ~/.claude/skills/
+
+# Copilot, Codex, Gemini CLI, Cursor, VS Code
+mkdir -p ~/.agents/skills && cp -r ospo-skills/skills/* ~/.agents/skills/
+```
+
+If you symlink the folders instead of copying them, `git pull` keeps you up to date.
+
+**3. Ask for what you want.** Set `GITHUB_TOKEN` (or run `gh auth login`), then just ask the agent, for example "repodive DSACMS/repodive-tools" or "help me outbound ORG/REPO as Tier 1". The agent picks the right skill from your request.
 
 ## Core Team
 
@@ -28,50 +48,42 @@ A list of core team members responsible for the code and documentation in this r
 
 ## Repository Structure
 
-<!-- TODO: Including the repository structure helps viewers quickly understand the project layout. Using the "tree -d" command can be a helpful way to generate this information, but, be sure to update it as the project evolves and changes over time. -->
-
 ```plaintext
 .
+├── skills/
+│   ├── repodive/     # SKILL.md, scripts/, references/
+│   └── outbound/     # SKILL.md, scripts/, references/
+└── .github/          # workflows and templates
 ```
 
+Each folder in `skills/` is one skill. `SKILL.md` holds the instructions and the description that tells the agent when to use it. `scripts/` and `references/` are optional.
 
-**{list directories and descriptions}**
+Top-level docs: [CONTRIBUTING.md](CONTRIBUTING.md), [COMMUNITY.md](COMMUNITY.md), [GOVERNANCE.md](GOVERNANCE.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-<!-- TODO: Add a 'table of contents" for your documentation. Tier 0/1 projects with simple README.md files without many sections may or may not need this, but it is still extremely helpful to provide "bookmark" or "anchor" links to specific sections of your file to be referenced in tickets, docs, or other communication channels. -->
+## Development and Software Delivery Lifecycle
 
-**{list of .md at top directory and descriptions}**
-
-# Development and Software Delivery Lifecycle
-
-The following guide is for members of the project team who have access to the repository as well as code contributors. The main difference between internal and external contributions is that external contributors will need to fork the project and will not be able to merge their own pull requests. For more information on contributing, see: [CONTRIBUTING.md](./CONTRIBUTING.md).
+The following guide is for members of the project team who have access to the repository as well as code contributors. The main difference between internal and external contributions is that external contributors will need to fork the project and will not be able to merge their own pull requests. For more information on contributing, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Local Development
 
-<!--- TODO - with example below:
-This project is monorepo with several apps. Please see the [api](./api/README.md) and [frontend](./frontend/README.md) READMEs for information on spinning up those projects locally. Also see the project [documentation](./documentation) for more info.
--->
+Set up the tools as in [Using the Skills](#using-the-skills). Clone the repo and symlink the skill you're working on into your agent's skills folder, so your edits take effect right away:
+
+```bash
+ln -s "$PWD/skills/repodive" ~/.claude/skills/repodive
+```
+
+Then ask the agent to use it and check the output. There's nothing to build.
 
 ## Coding Style and Linters
 
-<!-- TODO - Add the repo's linting and code style guidelines -->
-
-Each application has its own linting and testing guidelines. Lint and code tests are run on each commit, so linters and tests should be run locally before committing.
+- Each `SKILL.md` has frontmatter with only the two standard fields: a `name` that matches its folder and a `description` that says what the skill does and when to use it. Sticking to those keeps skills portable across agents.
+- Keep `SKILL.md` short and put the detail in `references/`.
+- Scripts are Python 3.9+ using only the standard library. Run `ruff check` before opening a PR.
+- Write docs in plain language.
 
 ## Branching Model
 
-<!--- TODO - with example below:
-This project follows [trunk-based development](https://trunkbaseddevelopment.com/), which means:
-
-* Make small changes in [short-lived feature branches](https://trunkbaseddevelopment.com/short-lived-feature-branches/) and merge to `main` frequently.
-* Be open to submitting multiple small pull requests for a single ticket (i.e. reference the same ticket across multiple pull requests).
-* Treat each change you merge to `main` as immediately deployable to production. Do not merge changes that depend on subsequent changes you plan to make, even if you plan to make those changes shortly.
-* Ticket any unfinished or partially finished work.
-* Tests should be written for changes introduced, and adhere to the text percentage threshold determined by the project.
-
-This project uses **continuous deployment** using [Github Actions](https://github.com/features/actions) which is configured in the [./github/workflows](.github/workflows) directory.
-
-Pull-requests are merged to `main` and the changes are immediately deployed to the development environment. Releases are created to push changes to production.
--->
+Short-lived branches off `main`, merged through reviewed pull requests. `main` is protected.
 
 ## Contributing
 
@@ -79,29 +91,21 @@ Thank you for considering contributing to an Open Source project of the US Gover
 
 ## Community
 
-The {{ cookiecutter.project_name }} team is taking a community-first and open source approach to the product development of this tool. We believe government software should be made in the open and be built and licensed such that anyone can download the code, run it themselves without paying money to third parties or using proprietary software, and use it as they will.
+The OSPO Skills team takes a community-first, open source approach to this project. We believe government software should be built in the open and licensed so anyone can download it, run it without paying third parties, and use it as they like.
 
-We know that we can learn from a wide variety of communities, including those who will use or will be impacted by the tool, who are experts in technology, or who have experience with similar technologies deployed in other spaces. We are dedicated to creating forums for continuous conversation and feedback to help shape the design and development of the tool.
-
-We also recognize capacity building as a key part of involving a diverse open source community. We are doing our best to use accessible language, provide technical and process documents, and offer support to community members with a wide variety of backgrounds and skillsets.
+We want to hear from other agencies and open source offices doing similar work, and from anyone whose workflow could become a skill.
 
 ### Community Guidelines
 
-Principles and guidelines for participating in our open source community are can be found in [COMMUNITY.md](COMMUNITY.md). Please read them before joining or starting a conversation in this repo or one of the channels listed below. All community members and participants are expected to adhere to the community guidelines and code of conduct when participating in community spaces including: code repositories, communication channels and venues, and events.
+Principles and guidelines for taking part in our open source community can be found in [COMMUNITY.md](COMMUNITY.md). Please read them before joining or starting a conversation in this repo. All community members and participants are expected to follow the community guidelines and code of conduct in community spaces, including code repositories, communication channels and venues, and events.
 
-<!--
 ## Governance
-Information about how the {{ cookiecutter.project_name }} community is governed may be found in [GOVERNANCE.md](GOVERNANCE.md).
--->
+
+Information about how the OSPO Skills community is governed may be found in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Feedback
 
-If you have ideas for how we can improve or add to our capacity building efforts and methods for welcoming people into our community, please let us know at **{contact email}**. If you would like to comment on the tool itself, please let us know by filing an **issue on our GitHub repository.**
-
-<!--
-## Glossary
-Information about terminology and acronyms used in this documentation may be found in [GLOSSARY.md](GLOSSARY.md).
--->
+Have an idea for a new skill, or a skill that didn't behave? [Open an issue](https://github.com/DSACMS/ospo-skills/issues) or email [opensource@cms.hhs.gov](mailto:opensource@cms.hhs.gov).
 
 ## Policies
 
@@ -121,7 +125,7 @@ For more information about our Security, Vulnerability, and Responsible Disclosu
 
 A Software Bill of Materials (SBOM) is a formal record containing the details and supply chain relationships of various components used in building software.
 
-In the spirit of [Executive Order 14028 - Improving the Nation’s Cyber Security](https://www.gsa.gov/technology/it-contract-vehicles-and-purchasing-programs/information-technology-category/it-security/executive-order-14028), a SBOM for this repository is provided here: https://github.com/{{ cookiecutter.project_org }}/{{ cookiecutter.project_repo_name }}/network/dependencies.
+In the spirit of [Executive Order 14028 - Improving the Nation’s Cyber Security](https://www.gsa.gov/technology/it-contract-vehicles-and-purchasing-programs/information-technology-category/it-security/executive-order-14028), a SBOM for this repository is provided here: https://github.com/DSACMS/ospo-skills/network/dependencies.
 
 For more information and resources about SBOMs, visit: https://www.cisa.gov/sbom.
 
